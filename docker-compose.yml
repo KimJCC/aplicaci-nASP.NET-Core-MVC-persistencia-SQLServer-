@@ -1,0 +1,44 @@
+services:
+  nginx-proxy:
+    build: ./frontend-proxy
+    container_name: nginx-reverse-proxy
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+    networks:
+      - backend-net
+
+  api:
+    build: ./api-node
+    container_name: api-service
+    env_file: .env
+    # Se elimina la directiva ports para no exponerlo al host
+    expose:
+      - "3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  db:
+    image: mongo:7
+    container_name: mongo-db
+    restart: always
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
+    driver: bridge
+
+volumes:
+  mongo-data:
